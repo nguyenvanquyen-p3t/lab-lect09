@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 
 - **Thông tin trường**: Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh.
-- **Thông tin môn học phần**: INT1405 Hệ thống Phân tán · Chương 9
+- **Thông tin môn học phần**: INT1405 Hệ thống Phân tán
 
 ## 2. Thông tin sinh viên
 
@@ -13,9 +13,12 @@
 
 ## 3. Đề bài và mục tiêu
 
+**Bài thực hành thuộc Chương 9 — Bảo mật trong hệ thống phân tán — Khái niệm và thiết kế**  
+*Security in Distributed Systems — Concepts & Design*
+
 Mô phỏng ba tiến trình KDC, client và server. Thiết lập khóa phiên theo Needham–Schroeder, mã hóa RPC bằng AES-CBC, xác thực bằng HMAC-SHA256 và kiểm tra nonce.
 
-**Tài liệu tham khảo** — Bài giảng 09 *Security Concepts*, slide 39–40 (trang 45–46 của PDF).
+**Vị trí đề bài** — Trang 45–46 của tệp PDF bài giảng (slide 39–40).
 
 Backend Python; giao diện HTML/CSS và JavaScript thuần. AES dùng thư viện **cryptography**, không tự viết thuật toán mã hóa.
 
