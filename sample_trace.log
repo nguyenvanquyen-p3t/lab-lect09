@@ -1,0 +1,32 @@
+LECT09 - Actual trace: 3 processes, TCP, AES-CBC, HMAC-SHA256
+
+000.168s [KDC] BOOT: PID 13520, TCP port 57023
+000.332s [SERVER] BOOT: PID 32788, TCP port 57024
+000.488s [CLIENT] BOOT: PID 32572, TCP port 57025
+000.524s [CLIENT] 1. Requesting K_AB for Bob from KDC; fresh R_A=b7786fe3...
+000.547s [KDC] ISSUE: Ticket_Bob generated, fresh K_AB created; session ea54986b; lifetime 300s
+000.549s [CLIENT] 2. KDC reply decrypted; R_A verified; forwarding encrypted Ticket_Bob
+000.575s [SERVER] Ticket_Bob decrypted; challenge R_B generated for session ea54986b
+000.576s [CLIENT] 3. Bob's encrypted challenge decrypted; returning R_B - 1
+000.577s [SERVER] R_B - 1 verified; Alice authenticated; session ea54986b established
+000.577s [CLIENT] 4. Secure channel established: Alice <-> Bob (AES-CBC + HMAC-SHA256)
+000.588s [CLIENT] SEND secure RPC WRITE Balance; nonce=5267f8da; ciphertext + HMAC
+000.601s [SERVER] HMAC verified OK; AES-CBC decrypted RPC for session ea54986b
+000.601s [SERVER] ACCEPT WRITE Balance=500; fresh nonce 5267f8da; executions=1
+000.601s [CLIENT] RESPONSE HMAC verified; OK: RPC hợp lệ, đã thực thi.
+000.602s [CLIENT] ATTACK REPLAY: retransmitting the exact original nonce/IV/ciphertext/HMAC
+000.615s [SERVER] HMAC verified OK; AES-CBC decrypted RPC for session ea54986b
+000.615s [SERVER] REJECT REPLAY: Nonce đã dùng: từ chối gói RPC phát lại.; Balance unchanged=500
+000.615s [CLIENT] RESPONSE HMAC verified; REPLAY: Nonce đã dùng: từ chối gói RPC phát lại.
+000.629s [CLIENT] ATTACK TAMPER: flipped one ciphertext bit; original HMAC retained
+000.650s [SERVER] REJECT INTEGRITY: HMAC không hợp lệ: gói tin đã bị thay đổi.; Balance unchanged=500
+000.651s [CLIENT] RESPONSE HMAC verified; INTEGRITY: HMAC không hợp lệ: gói tin đã bị thay đổi.
+000.665s [CLIENT] SEND secure RPC READ Balance; nonce=b57c3bf4; ciphertext + HMAC
+000.677s [SERVER] HMAC verified OK; AES-CBC decrypted RPC for session ea54986b
+000.677s [SERVER] ACCEPT READ Balance=500; fresh nonce b57c3bf4; executions=2
+000.678s [CLIENT] RESPONSE HMAC verified; OK: RPC hợp lệ, đã thực thi.
+
+VERIFY PASS: 3 unique actor PIDs; KDC/challenge handshake established.
+VERIFY PASS: Write accepted; replay/tamper rejected; Balance=500, executions=1 after both attacks.
+VERIFY PASS: Read with fresh nonce accepted; Balance=500, executions=2.
+VERIFY PASS: No long-term or session keys are printed in this trace.
