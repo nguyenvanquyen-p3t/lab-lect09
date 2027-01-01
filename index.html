@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 09 · Secure RPC &amp; KDC</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div><p class="eyebrow">HỆ PHÂN TÁN · LAB 09</p><h1>Secure RPC &amp; KDC</h1></div>
+      <nav aria-label="Tài liệu"><span class="algorithm">AES-CBC · HMAC-SHA256</span><a href="/design_report.md" target="_blank">Báo cáo ↗</a><a href="/api/log" download="secure_rpc_trace.log">Tải log</a><button id="reset" class="text-button" type="button">Đặt lại</button></nav>
+    </header>
+    <main>
+      <div class="left-column">
+        <section class="panel handshake">
+          <div class="section-title"><h2>1. Bắt tay xác thực</h2><span class="muted">3 tiến trình TCP</span></div>
+          <div id="actors" class="actors"></div>
+          <div class="flow"><span>Client → KDC (xin vé) → Client ↔ Server (R_B / R_B − 1)</span></div>
+          <div class="connect-row"><button id="connect" type="button">Bắt tay KDC</button><span id="session-status" class="session-status">Chưa xác thực</span></div>
+          <p id="session-detail" class="muted">Cần bắt tay trước khi gửi RPC.</p>
+        </section>
+        <section class="panel controls">
+          <div class="section-title"><h2>2. Gửi RPC &amp; thử bảo vệ</h2><span class="key">Key: Balance</span></div>
+          <form id="rpc-form">
+            <label>Giá trị cần ghi<input id="value" type="number" min="0" max="1000000" step="1" value="500" required></label>
+            <div class="actions"><button id="write" type="submit" disabled>Gửi Write</button><button id="read" class="secondary" type="button" disabled>Gửi Read</button></div>
+          </form>
+          <div class="attack-actions"><button id="replay" class="secondary" type="button" disabled>Phát lại gói cũ</button><button id="tamper" class="danger" type="button" disabled>Sửa ciphertext</button></div>
+          <p class="muted">Phát lại dùng gói gốc. Sửa gói giữ HMAC cũ.</p>
+        </section>
+      </div>
+      <section class="panel details">
+        <div class="section-title"><h2>3. Kết quả tại Resource Server</h2><span id="channel-status" class="muted">Chưa có kênh xác thực</span></div>
+        <div class="metrics"><div><span>Balance hiện tại</span><strong id="balance">0</strong></div><div><span>RPC đã thực thi</span><strong id="executed">0</strong></div><div><span>Chặn replay</span><strong id="replays">0</strong></div><div><span>Chặn sửa gói</span><strong id="integrity">0</strong></div></div>
+        <div id="result" class="result neutral" role="status"><strong>Sẵn sàng</strong><span>Bắt tay KDC, rồi gửi Write(Balance, 500).</span></div>
+        <div class="tabs" role="tablist" aria-label="Chi tiết demo">
+          <button class="tab active" id="tab-trace" role="tab" aria-selected="true" aria-controls="trace-panel" data-tab="trace">Luồng giao thức</button>
+          <button class="tab" id="tab-packet" role="tab" aria-selected="false" aria-controls="packet-panel" data-tab="packet">Gói RPC</button>
+          <button class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide-panel" data-tab="guide">Giải thích</button>
+        </div>
+        <div id="trace-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-trace">
+          <div class="toolbar"><label>Lọc<select id="log-filter"><option value="all">Tất cả</option><option value="handshake">Bắt tay / cấp vé</option><option value="rpc">RPC / HMAC</option><option value="reject">Gói bị chặn</option></select></label><label class="check"><input id="auto-scroll" type="checkbox" checked> Cuộn theo log</label></div>
+          <ol id="trace" class="trace" aria-label="Nhật ký giao thức"></ol>
+        </div>
+        <div id="packet-panel" class="tab-panel packet-panel" role="tabpanel" aria-labelledby="tab-packet" hidden>
+          <h3>Nội dung client chuẩn bị</h3><pre id="plaintext">Chưa có RPC.</pre>
+          <h3>Gói yêu cầu thực tế trên TCP</h3><p id="packet-note" class="muted">IV và nonce được tạo mới cho mỗi RPC hợp lệ.</p><pre id="wire">Chưa có gói tin.</pre>
+          <p class="muted">HMAC bảo vệ header, nonce, IV và ciphertext. Khóa bí mật không được đưa vào gói RPC hoặc log.</p>
+        </div>
+        <div id="guide-panel" class="tab-panel guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+          <h3>Vé KDC dùng để làm gì?</h3>
+          <p>Alice có khóa dài hạn K_A, Bob có K_B. KDC tạo khóa phiên K_AB, trả thông tin cho Alice qua gói mã hóa bằng K_A và tạo Ticket_Bob mã hóa bằng K_B. Alice chuyển vé cho Bob; hai bên chứng minh giữ K_AB bằng thử thách R_B / R_B − 1.</p>
+          <h3>AES-CBC và HMAC</h3>
+          <p>Payload được mã hóa bằng AES-CBC với IV ngẫu nhiên. HMAC-SHA256 phát hiện thay đổi header, IV hoặc ciphertext. Server kiểm tra HMAC <b>trước khi giải mã</b>; phản hồi RPC cũng được mã hóa và kiểm tra HMAC.</p>
+          <h3>Vì sao gói phát lại bị chặn?</h3>
+          <p>Gói cũ vẫn có HMAC đúng, nhưng nonce đã có trong bộ nhớ của phiên. Server từ chối <b>REPLAY</b>, không thực thi lại. Xem bộ đếm “RPC đã thực thi” để kiểm chứng.</p>
+          <h3>Vì sao sửa ciphertext bị chặn?</h3>
+          <p>Nút sửa gói đổi 1 bit của ciphertext nhưng giữ HMAC cũ. Server phát hiện HMAC không khớp, trả <b>INTEGRITY</b>; Balance và số RPC đã thực thi giữ nguyên.</p>
+          <h3>Cách demo</h3>
+          <p><b>Bắt tay KDC → Gửi Write → Phát lại gói cũ → Sửa ciphertext.</b> Sau đó gửi Read hoặc Write mới để thấy nonce mới tiếp tục được chấp nhận. Tab Gói RPC cho so sánh nội dung trước mã hóa và envelope đã gửi.</p>
+          <p class="muted">Vé có hạn 5 phút. Đặt lại tạo ba tiến trình và khóa mới, đưa Balance về 0. Đây là lab trên loopback: trang web điều khiển Client App, còn giao thức bảo vệ RPC chạy giữa các tiến trình TCP.</p>
+        </div>
+      </section>
+    </main>
+    <footer><span id="notice" role="status">Đang kết nối với ba tiến trình…</span><span>Nonce dùng một lần trong mỗi phiên</span></footer>
+  </div>
+</body>
+</html>
